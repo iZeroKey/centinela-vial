@@ -47,7 +47,7 @@ from qfluentwidgets import (
 from centinela.core import rutas
 from centinela.vision.camara_hilo import CamaraHilo
 from centinela.ui.hilo_trabajo import Trabajo
-from centinela.ui.ui_util import avatar_redondeado
+from centinela.ui.ui_util import avatar_redondeado, limpiar_cache_avatares
 from centinela.ui.dialogos.dialogo_alumno import DialogoAlumno
 from centinela.ui.paneles.panel_configuracion import PanelConfiguracion
 from centinela.ui.paneles.panel_clases import PanelClases
@@ -755,11 +755,14 @@ class VentanaPrincipal(FluentWindow):
             "parametros_cambiados": self._on_parametros_cambiados,
             "web_cambiado": self._on_web_cambiado,
             "obtener_telefonos": self._telefonos_para_config,
+            "datos_importados": self._on_datos_importados,
+            "mostrar_toast": self.mostrar_toast,
         })
         self.panel_clases = PanelClases(callbacks={
             "horarios_cambiados": self._on_horarios_cambiados,
             "cursos_cambiadas": self._on_cursos_cambiados,
             "asignaciones_cambiadas": self._on_asignaciones_cambiadas,
+            "mostrar_toast": self.mostrar_toast,
         })
         # un solo estado de config compartido por ambos paneles: asi ninguna
         # edicion puede sobreescribir la del otro panel con datos viejos
@@ -2540,6 +2543,59 @@ class VentanaPrincipal(FluentWindow):
         if self.stackedWidget.currentWidget() is self.tab_historial:
             self._actualizar_historial()
         self.mostrar_toast("Horarios de clase actualizados.")
+
+    def _on_datos_importados(self, resumen):
+        """Recarga configuración, alumnos, referencias e UI tras importar un paquete .centinela."""
+        self.cfg = config_app.cargar()
+        self.panel_config.recargar_desde_cfg(self.cfg)
+        self.panel_clases.cfg = self.cfg
+        self.panel_clases.refrescar()
+
+        limpiar_cache_avatares()
+        self._cargar_referencias()
+        self._galeria_sucia = True
+        self._historial_sucio = True
+
+        if resumen.get("config_actualizada"):
+            self._intervalo_registro = float(self.cfg["asistencia"]["intervalo_antiduplicado"])
+            for hilo in self.hilos.values():
+                hilo.umbral_global = float(self.cfg["asistencia"]["umbral_similitud"])
+                hilo.confirm_seg = float(self.cfg["asistencia"]["segundos_confirmacion"])
+            en_marcha = bool(self.hilos)
+            self._detener_camaras()
+            self._reconstruir_paneles()
+            if en_marcha:
+                self._iniciar_camaras()
+            if bool(self.cfg.get("web", {}).get("habilitar", True)):
+                self._iniciar_servidor_web()
+            else:
+                self._detener_servidor_web()
+
+        actual = self.stackedWidget.currentWidget()
+        if actual is self.tab_alumnos:
+            self._actualizar_galeria()
+        elif actual is self.tab_historial:
+            self._actualizar_historial()
+
+        partes = []
+        if resumen.get("config_actualizada"):
+            partes.append("configuración")
+        total_cur = resumen.get("cursos_nuevos", 0) + resumen.get("cursos_actualizados", 0)
+        if total_cur or resumen.get("horarios_nuevos", 0):
+            partes.append(f"{total_cur} cursos")
+        total_alu = resumen.get("alumnos_nuevos", 0) + resumen.get("alumnos_actualizados", 0)
+        if total_alu:
+            partes.append(f"{total_alu} alumnos ({resumen.get('imagenes_importadas', 0)} fotos)")
+        if resumen.get("asistencias_nuevas", 0) or resumen.get("manuales_importados", 0):
+            partes.append(f"{resumen.get('asistencias_nuevas', 0)} asistencias")
+
+        msg = "Importación completada" + (": " + ", ".join(partes) + "." if partes else ".")
+        self.mostrar_toast(msg, "exito", duracion_ms=4500)
+        if resumen.get("sin_embedding", 0) > 0:
+            self.mostrar_toast(
+                f"{resumen['sin_embedding']} alumno(s) sin embedding: usa «Recargar alumnos» en Alumnos.",
+                "warning", duracion_ms=5000,
+            )
 
     # ---------------- Cierre ----------------
 

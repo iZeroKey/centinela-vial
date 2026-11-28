@@ -18,6 +18,11 @@ _AVATAR_CACHE = {}
 _FALLBACK_CACHE = {}
 
 
+def limpiar_cache_avatares():
+    """Invalida la caché en memoria de avatares tras importar fotos o restaurar respaldos."""
+    _AVATAR_CACHE.clear()
+
+
 def ndarray_a_pixmap(frame_bgr):
     """Convierte un ndarray BGR de OpenCV en QPixmap (copia el buffer)."""
     rgb = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2RGB)

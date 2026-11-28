@@ -9,13 +9,13 @@ Mantiene compatibilidad total con config.json (cfg["cursos"] y cfg["horarios"])
 y propaga cambios de cursos, secciones y asignaciones a alumnos.json y SQLite.
 """
 
-import os, sys
+import os, sys, time
 
 from PyQt6.QtCore import Qt, QSize
 from PyQt6.QtGui import QColor, QIcon
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QFrame, QHeaderView,
-    QAbstractItemView, QTableWidgetItem,
+    QAbstractItemView, QTableWidgetItem, QFileDialog,
 )
 from qfluentwidgets import (
     PushButton, PrimaryPushButton, LineEdit, SearchLineEdit, SpinBox,
@@ -27,9 +27,12 @@ from qfluentwidgets import (
 
 from centinela.ui.dialogos.dialogos_fluent import aviso, pregunta
 from centinela.ui.dialogos.dialogo_horarios import DIAS_CORTOS, DialogoFranja
+from centinela.ui.dialogos.dialogo_respaldo import DialogoExportar
+from centinela.ui.hilo_trabajo import Trabajo
 from centinela.ui.ui_util import avatar_redondeado
 from centinela.core import config as config_app
 from centinela.core import gestor_alumnos as gestor
+from centinela.core import respaldo
 
 
 class DialogoCurso(MessageBoxBase):
@@ -733,6 +736,10 @@ class TarjetaCurso(CardWidget):
         btn_add_sec.setMinimumHeight(32)
         btn_add_sec.clicked.connect(
             lambda: callbacks["agregar_seccion"](self.curso_nombre))
+        btn_exp = TransparentToolButton(FIcon.SHARE, cab)
+        btn_exp.setToolTip("Exportar curso (horarios, alumnos y fotos)")
+        btn_exp.clicked.connect(
+            lambda: callbacks["exportar_curso"](self.curso_nombre))
         btn_edit = TransparentToolButton(FIcon.EDIT, cab)
         btn_edit.setToolTip("Editar curso")
         btn_edit.clicked.connect(
@@ -743,6 +750,7 @@ class TarjetaCurso(CardWidget):
             lambda: callbacks["quitar_curso"](self.curso_nombre))
 
         h.addWidget(btn_add_sec)
+        h.addWidget(btn_exp)
         h.addWidget(btn_edit)
         h.addWidget(btn_del)
         v.addWidget(cab)
@@ -946,6 +954,7 @@ class PanelClases(QWidget):
                 "asignar_alumnos": self._asignar_alumnos,
                 "editar_curso": self._editar_curso,
                 "quitar_curso": self._quitar_curso,
+                "exportar_curso": self._exportar_curso,
                 "agregar_franja": self._agregar_franja,
                 "editar_franja": self._editar_franja,
                 "quitar_franja": self._quitar_franja,
@@ -1033,6 +1042,46 @@ class PanelClases(QWidget):
         gestor.quitar_inscripciones_curso(nombre)
         self._guardar_y("cursos_cambiadas")
         self.refrescar()
+
+    def _exportar_curso(self, nombre):
+        """Exporta el curso elegido con sus horarios, alumnos inscritos, fotos e historial."""
+        dlg = DialogoExportar(
+            self.cfg, self.window(),
+            cursos_preseleccionados=[nombre], modo_curso_unico=True)
+        if not dlg.exec():
+            return
+        opciones = dlg.opciones()
+        base_nom = "".join(c if c.isalnum() or c in " -_" else "_" for c in nombre).strip()
+        base_nom = (base_nom or "curso").replace(" ", "_")
+        sugerido = f"{base_nom}_{time.strftime('%Y%m%d')}.centinela"
+        ruta, _ = QFileDialog.getSaveFileName(
+            self,
+            f"Exportar curso «{nombre}»",
+            sugerido,
+            "Paquete Centinela (*.centinela);;Archivo ZIP (*.zip)",
+        )
+        if not ruta:
+            return
+        if getattr(self, "_trabajo_export", None) is not None and self._trabajo_export.isRunning():
+            return
+
+        def _tarea():
+            res = respaldo.exportar_paquete(ruta, **opciones)
+            return True, (
+                f"Curso «{nombre}» exportado a {os.path.basename(res['archivo'])} "
+                f"({res['alumnos']} alumnos, {res['imagenes']} fotos, {res['horarios']} horarios)."
+            )
+
+        def _terminado(ok, mensaje):
+            fn_toast = self._cb.get("mostrar_toast")
+            if ok and fn_toast:
+                fn_toast(mensaje, "exito")
+            else:
+                aviso(self, "Exportar curso" if ok else "Error al exportar", mensaje)
+
+        self._trabajo_export = Trabajo(_tarea, self)
+        self._trabajo_export.listo.connect(_terminado)
+        self._trabajo_export.start()
 
     # ---------------- Acciones sobre secciones ----------------
     def _asignar_alumnos(self, curso_nombre, seccion_nombre):

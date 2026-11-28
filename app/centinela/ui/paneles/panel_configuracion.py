@@ -18,6 +18,7 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QTableWidgetItem,
     QHeaderView, QAbstractItemView, QBoxLayout, QFrame, QStackedWidget,
+    QFileDialog,
 )
 from qfluentwidgets import (
     ComboBox, PushButton, PrimaryPushButton, LineEdit, DoubleSpinBox, SpinBox,
@@ -28,9 +29,11 @@ from qfluentwidgets import (
 )
 
 from centinela.ui.dialogos.dialogos_fluent import aviso, pregunta
+from centinela.ui.dialogos.dialogo_respaldo import DialogoExportar, DialogoImportar
 from centinela.ui.hilo_trabajo import Trabajo
 from centinela.vision.camara_hilo import probar_fuente
 from centinela.core import config as config_app
+from centinela.core import respaldo
 
 TIPO_ETIQUETAS = {
     "local": "Webcam local",
@@ -542,11 +545,13 @@ class PanelConfiguracion(QWidget):
             self._construir_grupo_tardanzas(),
         ])
         self.pag_red = self._envolver_scroll([self._construir_grupo_web()])
+        self.pag_datos = self._envolver_scroll([self._construir_grupo_respaldo()])
 
         self._paginas = {
             "camaras": self.pag_camaras,
             "asistencia": self.pag_asistencia,
             "red": self.pag_red,
+            "datos": self.pag_datos,
         }
         for widget in self._paginas.values():
             self.stack_config.addWidget(widget)
@@ -560,6 +565,9 @@ class PanelConfiguracion(QWidget):
         self.nav_config.addItem(
             "red", "Red y servidor",
             lambda: self._cambiar_seccion("red"), icon=FIcon.GLOBE)
+        self.nav_config.addItem(
+            "datos", "Exportar e importar",
+            lambda: self._cambiar_seccion("datos"), icon=FIcon.SAVE)
         self.nav_config.setCurrentItem("camaras")
         self.stack_config.setCurrentWidget(self.pag_camaras)
 
@@ -986,6 +994,156 @@ class PanelConfiguracion(QWidget):
             tarjeta.setContent(url or "https://centinela.local:8443")
         else:
             tarjeta.setContent("detenido — sin acceso por red")
+
+    # ---------------- Exportar e importar ----------------
+    def _construir_grupo_respaldo(self):
+        """Tarjetas para exportar respaldos/grupos e importar archivos .centinela."""
+        grupo = SettingCardGroup("Exportar e importar datos")
+
+        self.card_exportar = PrimaryPushSettingCard(
+            "Exportar…", FIcon.SHARE, "Exportar respaldo o grupos",
+            "Genera un archivo .centinela con toda la configuración o grupos específicos "
+            "(cursos con alumnos y fotos, cámaras, historial)")
+        self.card_exportar.clicked.connect(self._exportar_datos)
+        grupo.addSettingCard(self.card_exportar)
+
+        self.card_importar = PrimaryPushSettingCard(
+            "Importar…", FIcon.DOWNLOAD, "Importar desde archivo",
+            "Carga un archivo .centinela en modo combinar o reemplazar con vista previa")
+        self.card_importar.clicked.connect(self._importar_datos)
+        grupo.addSettingCard(self.card_importar)
+        return grupo
+
+    def _exportar_datos(self):
+        dlg = DialogoExportar(self.cfg, self.window())
+        if not dlg.exec():
+            return
+        opciones = dlg.opciones()
+        cursos_sel = opciones.get("cursos_seleccionados")
+        if cursos_sel and len(cursos_sel) == 1:
+            base_nom = "".join(c if c.isalnum() or c in " -_" else "_" for c in cursos_sel[0]).strip()
+            base_nom = (base_nom or "curso").replace(" ", "_")
+            sugerido = f"{base_nom}_{time.strftime('%Y%m%d')}.centinela"
+        else:
+            sugerido = f"centinela_respaldo_{time.strftime('%Y%m%d')}.centinela"
+
+        ruta, _ = QFileDialog.getSaveFileName(
+            self,
+            "Guardar paquete de exportación",
+            sugerido,
+            "Paquete Centinela (*.centinela);;Archivo ZIP (*.zip)",
+        )
+        if not ruta:
+            return
+
+        if getattr(self, "_trabajo_respaldo", None) is not None and self._trabajo_respaldo.isRunning():
+            return
+
+        self.card_exportar.setEnabled(False)
+        self.card_importar.setEnabled(False)
+
+        def _tarea():
+            res = respaldo.exportar_paquete(ruta, **opciones)
+            partes = []
+            if res["secciones"].get("config"):
+                partes.append(f"{res['camaras']} cámaras")
+            if res["secciones"].get("cursos"):
+                partes.append(f"{len(res['cursos'])} cursos / {res['horarios']} horarios")
+            if res["secciones"].get("alumnos"):
+                partes.append(f"{res['alumnos']} alumnos ({res['imagenes']} fotos)")
+            if res["secciones"].get("asistencia"):
+                partes.append(f"{res['asistencias']} asistencias")
+            detalle = ", ".join(partes) if partes else "sin elementos"
+            return True, f"Exportado a {os.path.basename(res['archivo'])} ({detalle})."
+
+        self._trabajo_respaldo = Trabajo(_tarea, self)
+        self._trabajo_respaldo.listo.connect(self._on_export_terminado)
+        self._trabajo_respaldo.start()
+
+    def _on_export_terminado(self, ok, mensaje):
+        self.card_exportar.setEnabled(True)
+        self.card_importar.setEnabled(True)
+        fn_toast = self._cb.get("mostrar_toast")
+        if ok and fn_toast:
+            fn_toast(mensaje, "exito")
+        else:
+            aviso(self, "Exportación" if ok else "Error al exportar", mensaje)
+
+    def _importar_datos(self):
+        ruta, _ = QFileDialog.getOpenFileName(
+            self,
+            "Seleccionar paquete para importar",
+            "",
+            "Paquete Centinela (*.centinela *.zip);;Todos los archivos (*)",
+        )
+        if not ruta:
+            return
+        try:
+            info = respaldo.inspeccionar_paquete(ruta)
+        except Exception as e:
+            aviso(self, "Paquete inválido", str(e))
+            return
+
+        dlg = DialogoImportar(info, self.window())
+        if not dlg.exec():
+            return
+        opciones = dlg.opciones()
+
+        if getattr(self, "_trabajo_respaldo", None) is not None and self._trabajo_respaldo.isRunning():
+            return
+
+        self.card_exportar.setEnabled(False)
+        self.card_importar.setEnabled(False)
+        estado_res = {}
+
+        def _tarea():
+            res = respaldo.importar_paquete(ruta, **opciones)
+            estado_res["resumen"] = res
+            return True, "Importación completada."
+
+        def _terminado(ok, mensaje):
+            self.card_exportar.setEnabled(True)
+            self.card_importar.setEnabled(True)
+            if not ok:
+                aviso(self, "Error al importar", mensaje)
+                return
+            res = estado_res.get("resumen", {})
+            fn_imp = self._cb.get("datos_importados")
+            if fn_imp:
+                fn_imp(res)
+            else:
+                self.recargar_desde_cfg(config_app.cargar())
+                aviso(self, "Importación completada", mensaje)
+
+        self._trabajo_respaldo = Trabajo(_tarea, self)
+        self._trabajo_respaldo.listo.connect(_terminado)
+        self._trabajo_respaldo.start()
+
+    def recargar_desde_cfg(self, cfg):
+        """Sincroniza todos los controles de Configuración desde `cfg`."""
+        self.cfg = cfg
+        self._refrescar_tabla()
+        asist = self.cfg.get("asistencia", {})
+        for ctrl in (
+            self.spin_umbral, self.spin_confirm, self.spin_antidup,
+            self.combo_modo, self.spin_procesar, self.sw_aplicar, self.sw_web,
+        ):
+            ctrl.blockSignals(True)
+        try:
+            self.spin_umbral.setValue(float(asist.get("umbral_similitud", 0.70)))
+            self.spin_confirm.setValue(float(asist.get("segundos_confirmacion", 3.0)))
+            self.spin_antidup.setValue(int(asist.get("intervalo_antiduplicado", 30)))
+            modo_actual = asist.get("modo_escaneo", "uno")
+            self.combo_modo.setCurrentIndex(0 if modo_actual == "uno" else 1)
+            self.spin_procesar.setValue(int(asist.get("procesar_cada_n", 1)))
+            self.sw_aplicar.setChecked(bool(asist.get("aplicar_horarios", False)))
+            self.sw_web.setChecked(bool(self.cfg.get("web", {}).get("habilitar", True)))
+        finally:
+            for ctrl in (
+                self.spin_umbral, self.spin_confirm, self.spin_antidup,
+                self.combo_modo, self.spin_procesar, self.sw_aplicar, self.sw_web,
+            ):
+                ctrl.blockSignals(False)
 
 
 
