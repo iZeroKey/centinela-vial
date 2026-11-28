@@ -16,6 +16,8 @@ Aplicación de escritorio en Python y PyQt6 (Fluent UI) para control de asistenc
   - Alta/edición de alumnos con captura por cámara o imagen, cursos/secciones, franjas horarias, tolerancia de tardanzas e historial diario en SQLite.
 - **Integración LCD WiFi**:
   - Envío de estado en tiempo real a un módulo ESP32 con pantalla LCD 16×2 y simulador integrado en la interfaz.
+- **Exportar e importar (`.centinela`)**:
+  - Respaldo completo o exportación selectiva por grupos (configuración/cámaras, cursos con sus horarios, alumnos inscritos con sus fotos y embeddings, e historial), con modos combinar o reemplazar.
 
 ## Estructura del proyecto
 
