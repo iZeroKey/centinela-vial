@@ -1,0 +1,61 @@
+{
+  "seed": 42,
+  "criterio": "sujetos completos con semilla 42 (26 train / 5 val / 6 test), sin solapamiento de identidades y con ambas clases presentes en cada particion; s0004 quedo en validacion y s0008 en test. Ambos son monoclase closed y reducen la representatividad de OPEN en esas particiones. No reasignar sujetos para mejorar metricas",
+  "train": [
+    "s0006",
+    "s0021",
+    "s0013",
+    "s0010",
+    "s0023",
+    "s0027",
+    "s0028",
+    "s0005",
+    "s0025",
+    "s0030",
+    "s0034",
+    "s0032",
+    "s0033",
+    "s0011",
+    "s0012",
+    "s0020",
+    "s0029",
+    "s0017",
+    "s0037",
+    "s0007",
+    "s0026",
+    "s0001",
+    "s0036",
+    "s0014",
+    "s0019",
+    "s0003"
+  ],
+  "val": [
+    "s0035",
+    "s0031",
+    "s0022",
+    "s0004",
+    "s0024"
+  ],
+  "test": [
+    "s0009",
+    "s0015",
+    "s0016",
+    "s0018",
+    "s0002",
+    "s0008"
+  ],
+  "conteos": {
+    "train": {
+      "0": 31893,
+      "1": 38658
+    },
+    "val": {
+      "0": 1662,
+      "1": 2921
+    },
+    "test": {
+      "0": 8391,
+      "1": 1373
+    }
+  }
+}

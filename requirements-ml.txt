@@ -1,0 +1,6 @@
+# Dependencias opcionales para utilidades de entrenamiento y hardware ML
+# Instalar sobre el entorno principal:
+#   python -m pip install -r requirements.txt -r requirements-ml.txt
+
+textual>=0.70.0
+pyserial>=3.5

@@ -1,3 +1,4 @@
+# Entorno Python, cachés, temporales y artefactos de compilación
 .venv/
 __pycache__/
 *.py[cod]
@@ -8,40 +9,74 @@ __pycache__/
 *.tmp
 *.bak
 *.spec
-
-# Artefactos de compilación y carpetas locales auxiliares
 dist/
 build/
-/data/
+
+# Scripts temporales en raíz y archivos heredados v5
 /_*.py
 /README_STABLE_V5.md
 /requirements-stable-v5.txt
 
-# Material local histórico y documentación previa
-docs/
-experiments/
-fake-version/
-informe/
-legacy/
-app/data/asistencia/prueba/
-app/data/asistencia/README.md
-app/data/datasets/
+# Informes académicos y HTMLs pesados (excluidos del repositorio)
+/informe_g9_gestion_de_iot.md
+/paso_a_paso_centinela_control.html
+/informe/
+/docs/informe/
 
-# Versiones anteriores, demos y firmware local de respaldo
-app/asistencia/
-app/asistencia_v2/
-app/asistencia_v3/
-app/asistencia_v4/
-app/asistencia_v5/
-app/asistencia_v7/
-app/comun/
-app/datos/
-app/demo/
-app/evaluar/
-app/empaquetar_demo.py
-app/entrenamiento/
-app/firmware/
+# Versiones obsoletas, experimentos locales, respaldos de firmware y pruebas sintéticas
+/experiments/
+/fake-version/
+/legacy/
+/app/asistencia/
+/app/asistencia_v2/
+/app/asistencia_v3/
+/app/asistencia_v4/
+/app/asistencia_v5/
+/app/asistencia_v6/
+/app/asistencia_v7/
+/app/firmware/
+/app/data/asistencia/prueba/
+/app/data/datasets/
 
-# Modelos locales no empaquetados (solo se versiona models/detector_facial.pth)
-/models/ocular_v2/
+# Datasets pesados en /data/: solo se versiona procedencia, inventarios, esquema y splits
+/data/*
+!/data/external_raw/
+/data/external_raw/*
+!/data/external_raw/mrl/
+/data/external_raw/mrl/*
+!/data/external_raw/mrl/PROVENANCE.md
+!/data/external_raw/mrl/INVENTARIO.md
+!/data/external_raw/mrl/stats.json
+!/data/external_raw/wflw/
+/data/external_raw/wflw/*
+!/data/external_raw/wflw/PROVENANCE.md
+!/data/external_raw/wflw/INVENTARIO.md
+!/data/external_raw/wflw/stats.json
+!/data/external_raw/wider/
+/data/external_raw/wider/*
+!/data/external_raw/wider/PROVENANCE.md
+!/data/external_derived/
+/data/external_derived/*
+!/data/external_derived/mrl/
+/data/external_derived/mrl/*
+!/data/external_derived/mrl/split_por_sujeto.json
+!/data/external_derived/wflw/
+/data/external_derived/wflw/*
+!/data/external_derived/wflw/puntos_split_global_v1.json
+!/data/external_derived/wider/
+/data/external_derived/wider/*
+!/data/external_derived/wider/particion_global_v1.json
+!/data/external_derived/wider/huellas_imagenes.jsonl
+!/data/ocular_v2_annotations/
+/data/ocular_v2_annotations/*
+!/data/ocular_v2_annotations/ANOTACIONES_SCHEMA.md
+
+# Modelos: se versionan los pesos activos (<100 MB) y sus métricas/configs JSON;
+# se excluyen checkpoints intermedios, modelos experimentales >100 MB y legacy
+/models/legacy/
 /models/checkpoints/
+/models/ocular_v2/**/*.pth
+/models/ocular_v2/*.pth
+!/models/ocular_v2/puntos_wing_seg1/best.pth
+!/models/ocular_v2/clasif_binario_s01/best.pth
+!/models/ocular_v2/mrl_baseline_v1.pth

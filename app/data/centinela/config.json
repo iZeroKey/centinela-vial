@@ -24,7 +24,7 @@
       "tipo": "http",
       "fuente": "http://centinela-cam.local:81/stream",
       "curso": "GESTION DE INTERNET DE LAS COSAS",
-      "activa": true,
+      "activa": false,
       "intervalo_proceso": 0.1
     },
     {
@@ -33,7 +33,7 @@
       "tipo": "telefono",
       "fuente": "399ac985-4c36-4571-8cad-7188976e636f",
       "curso": "GESTION DE INTERNET DE LAS COSAS",
-      "activa": false,
+      "activa": true,
       "intervalo_proceso": 0.1,
       "recorte_aspecto": "Original"
     },

@@ -1,0 +1,55 @@
+{
+  "thr": 0.6,
+  "val": {
+    "tp": 1528,
+    "fn": 1336,
+    "fp": 0,
+    "precision": 0.8526785714285714,
+    "recall": 0.5335195530726257,
+    "f1": 0.6563573883161511,
+    "fppi": 0.49624060150375937,
+    "n_img": 532,
+    "fallos_ej": [
+      "0--Parade/0_Parade_Parade_0_233.jpg",
+      "0--Parade/0_Parade_Parade_0_327.jpg",
+      "0--Parade/0_Parade_Parade_0_522.jpg",
+      "0--Parade/0_Parade_Parade_0_698.jpg",
+      "0--Parade/0_Parade_marchingband_1_147.jpg",
+      "0--Parade/0_Parade_marchingband_1_272.jpg",
+      "0--Parade/0_Parade_marchingband_1_446.jpg",
+      "0--Parade/0_Parade_marchingband_1_656.jpg",
+      "10--People_Marching/10_People_Marching_People_Marching_10_People_Marching_People_Marching_10_People_Marching_People_Marching_10_1004.jpg",
+      "10--People_Marching/10_People_Marching_People_Marching_2_1021.jpg",
+      "10--People_Marching/10_People_Marching_People_Marching_2_338.jpg",
+      "10--People_Marching/10_People_Marching_People_Marching_2_577.jpg"
+    ],
+    "AP50": 0.6087094308012887
+  },
+  "test": {
+    "tp": 2404,
+    "fn": 3512,
+    "fp": 0,
+    "precision": 0.8249828414550446,
+    "recall": 0.40635564570655847,
+    "f1": 0.5445073612684032,
+    "fppi": 0.41295546558704455,
+    "n_img": 1235,
+    "fallos_ej": [
+      "0--Parade/0_Parade_Parade_0_254.jpg",
+      "0--Parade/0_Parade_Parade_0_29.jpg",
+      "0--Parade/0_Parade_Parade_0_336.jpg",
+      "0--Parade/0_Parade_Parade_0_459.jpg",
+      "0--Parade/0_Parade_Parade_0_461.jpg",
+      "0--Parade/0_Parade_Parade_0_534.jpg",
+      "0--Parade/0_Parade_Parade_0_605.jpg",
+      "0--Parade/0_Parade_Parade_0_673.jpg",
+      "0--Parade/0_Parade_Parade_0_87.jpg",
+      "0--Parade/0_Parade_Parade_0_890.jpg",
+      "0--Parade/0_Parade_Parade_0_916.jpg",
+      "0--Parade/0_Parade_marchingband_1_116.jpg"
+    ],
+    "AP50": 0.4722743478754368
+  },
+  "ms_imagen": 8.297812938690186,
+  "device": "cuda"
+}
